@@ -1,7 +1,7 @@
 package ghostrunner.item;
 
 import ghostrunner.Ghostrunner;
-import mosslib.api.AutoRegister;
+import mosslib.core.api.AutoRegister;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 

@@ -8,7 +8,7 @@ import ghostrunner.handler.SwordHandler;
 import ghostrunner.handler.WallRunHandler;
 import ghostrunner.network.GhostrunnerNetworking.ActionPayload;
 import ghostrunner.network.GhostrunnerNetworking.MovePayload;
-import mosslib.api.ServerHandlers;
+import mosslib.core.api.ServerHandlers;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 

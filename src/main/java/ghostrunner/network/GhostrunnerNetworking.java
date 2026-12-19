@@ -1,6 +1,6 @@
 package ghostrunner.network;
 
-import mosslib.api.PayloadRegistrar;
+import mosslib.core.api.PayloadRegistrar;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -10,7 +10,7 @@ public final class GhostrunnerNetworking {
 
     private GhostrunnerNetworking() {}
 
-    private static final PayloadRegistrar REGISTRAR = new PayloadRegistrar();
+    private static final PayloadRegistrar REGISTRAR = new PayloadRegistrar("ghostrunner");
 
     // ================================================================
     //                      C2S 数据包
