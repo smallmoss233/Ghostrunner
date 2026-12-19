@@ -18,56 +18,76 @@ import net.minecraft.world.phys.Vec3;
  *   <li><b>进入条件</b>——{@link #canEnter} / {@link #isMovingTowardWall} / {@link #isApproachingWallAtAngle}</li>
  *   <li><b>方向与跳出</b>——{@link #computeLockedDirection} / {@link #velocityFromLockedDirection} / {@link #jumpOffWall}</li>
  * </ol>
+ * <p><b>探测规则</b>：相对脚底 {@code WALL_PROBE_LOW} 和 {@code WALL_PROBE_HIGH} 两个高度
+ * 都碰到实心方块才算"墙"。单采样会让 1 格矮墙、台阶、天花板边沿都触发跑墙。
  * <p><b>性能约定</b>：{@code findWall} 是全方向扫描（进入时用），
  * {@code findWallInDirection} 是单方向探测（跑墙维持时用）。
- * 跑墙 tick 里应优先用单方向版本，避免每 tick 全扫。
  */
 public final class WallRunHandler {
-
     private WallRunHandler() {}
 
     // ================================================================
-    //                          墙面探测
+    // 墙面探测
     // ================================================================
 
     /**
-     * 全方向探测：返回玩家当前紧贴的墙面方向；没有返回 null。
-     * <p>用于"尝试进入跑墙"。
+     * 全方向探测：返回玩家"最该跑"的那面墙；没有返回 null。
+     * <p>角落同时贴两面墙时，选速度朝向分量最大的那面，视线做平手裁决——
+     * 不再依赖枚举顺序。
      */
     public static Direction findWall(Player player) {
         Level level = player.level();
         AABB box = player.getBoundingBox().deflate(0.001);
+        Vec3 vel = player.getDeltaMovement();
+        Vec3 look = player.getViewVector(1.0F);
 
+        Direction best = null;
+        double bestScore = -Double.MAX_VALUE;
         for (Direction dir : Direction.Plane.HORIZONTAL) {
-            if (probeWall(level, box, dir)) return dir;
+            if (!probeWall(level, box, dir)) continue;
+
+            double toward = getTowardWallComponent(vel, dir);
+            double lookDot = look.x * dir.getStepX() + look.z * dir.getStepZ();
+            double score = toward * 2.0 + lookDot;
+
+            if (score > bestScore) {
+                bestScore = score;
+                best = dir;
+            }
         }
-        return null;
+        return best;
     }
 
     /**
-     * 单方向探测：玩家是否仍然贴着指定方向的墙。
-     * <p>用于"跑墙维持"——只探测当前墙面，避免每 tick 全方向扫描。
+     * 单方向探测：玩家是否仍然贴着指定方向的墙。用于跑墙维持。
      */
     public static boolean findWallInDirection(Player player, Direction dir) {
-        if (dir.getAxis() == Direction.Axis.Y) return false;
+        if (dir == null || dir.getAxis().isVertical()) return false;
         Level level = player.level();
         AABB box = player.getBoundingBox().deflate(0.001);
         return probeWall(level, box, dir);
     }
 
-    /**
-     * 探测一个方向。检查沿该方向偏移 {@code WALL_PROBE} 后的 AABB
-     * 是否与任何非黑名单方块的碰撞体相交。
-     */
+    /** 双采样探测：脚底上方 LOW 和 HIGH 两个高度都碰到实心方块才算墙。 */
     private static boolean probeWall(Level level, AABB box, Direction dir) {
-        AABB probe = box.move(
-                dir.getStepX() * GhostrunnerConfig.WALL_PROBE,
-                0,
-                dir.getStepZ() * GhostrunnerConfig.WALL_PROBE);
+        return probeSlice(level, box, dir, GhostrunnerConfig.WALL_PROBE_LOW)
+                && probeSlice(level, box, dir, GhostrunnerConfig.WALL_PROBE_HIGH);
+    }
+
+    /** 在指定高度探一条 0.05 厚的薄片，沿 dir 偏移 {@code WALL_PROBE}。 */
+    private static boolean probeSlice(Level level, AABB box, Direction dir, double yOffset) {
+        double off = GhostrunnerConfig.WALL_PROBE;
+        AABB probe = new AABB(
+                box.minX + dir.getStepX() * off,
+                box.minY + yOffset,
+                box.minZ + dir.getStepZ() * off,
+                box.maxX + dir.getStepX() * off,
+                box.minY + yOffset + 0.05,
+                box.maxZ + dir.getStepZ() * off);
 
         BlockPos min = BlockPos.containing(probe.minX, probe.minY, probe.minZ);
-        BlockPos max = BlockPos.containing(probe.maxX, probe.maxY, probe.maxZ);
-
+        BlockPos max = BlockPos.containing(
+                probe.maxX - 1.0E-7, probe.maxY - 1.0E-7, probe.maxZ - 1.0E-7);
         for (BlockPos p : BlockPos.betweenClosed(min, max)) {
             BlockState state = level.getBlockState(p);
             if (state.is(GRTags.WALL_RUN_BLACKLIST)) continue;
@@ -77,21 +97,15 @@ public final class WallRunHandler {
         return false;
     }
 
-    /**
-     * 玩家脚下是否踩着能站立的方块。
-     * <p>用碰撞形状判断（和墙面探测一致），而不是 {@code isSolidRender}——
-     * 后者对台阶、栅栏等判定太严格。
-     */
+    /** 玩家脚下是否踩着能站立的方块。 */
     public static boolean hasGroundBelow(Player player) {
         Level level = player.level();
         AABB box = player.getBoundingBox();
         AABB probe = new AABB(
                 box.minX + 0.001, box.minY - 0.06, box.minZ + 0.001,
-                box.maxX - 0.001, box.minY,        box.maxZ - 0.001);
-
+                box.maxX - 0.001, box.minY, box.maxZ - 0.001);
         BlockPos min = BlockPos.containing(probe.minX, probe.minY, probe.minZ);
         BlockPos max = BlockPos.containing(probe.maxX, probe.maxY, probe.maxZ);
-
         for (BlockPos p : BlockPos.betweenClosed(min, max)) {
             BlockState state = level.getBlockState(p);
             if (state.isAir()) continue;
@@ -101,13 +115,9 @@ public final class WallRunHandler {
     }
 
     // ================================================================
-    //                          进入条件
+    // 进入条件
     // ================================================================
 
-    /**
-     * 玩家状态是否允许进入跑墙。
-     * <p>只检查"玩家自身"的条件——墙面和方向由调用方另行判定。
-     */
     public static boolean canEnter(Player player) {
         if (player.onGround()) return false;
         if (hasGroundBelow(player)) return false;
@@ -122,29 +132,21 @@ public final class WallRunHandler {
         return hSpeedSq >= min * min;
     }
 
-    /**
-     * 速度在"朝墙"方向上的归一化分量（-1 ~ 1）。
-     * <p>水平速度接近 0 时返回 0。
-     */
+    /** 速度在"朝墙"方向上的归一化分量（-1 ~ 1）。 */
     public static double getTowardWallComponent(Vec3 velocity, Direction wall) {
         double vx = velocity.x, vz = velocity.z;
         double hSpeedSq = vx * vx + vz * vz;
         if (hSpeedSq < GhostrunnerConfig.VEC_EPSILON_SQ) return 0;
-
         double dot = vx * wall.getStepX() + vz * wall.getStepZ();
         return dot / Math.sqrt(hSpeedSq);
     }
 
-    /** 玩家速度是否朝指定墙面。 */
     public static boolean isMovingTowardWall(Player player, Direction wall) {
         return getTowardWallComponent(player.getDeltaMovement(), wall)
                 >= GhostrunnerConfig.WALL_MIN_ENTRY_TOWARD;
     }
 
-    /**
-     * 冲刺方向是否"斜撞"墙面。用于冲刺窗口的触发判定。
-     * <p>正撞（too direct）和擦过（too shallow）都不算。
-     */
+    /** 冲刺方向是否"斜撞"墙面：正撞和擦过都不算。 */
     public static boolean isApproachingWallAtAngle(Vec3 dashDirection, Direction wall) {
         double toward = getTowardWallComponent(dashDirection, wall);
         return toward >= GhostrunnerConfig.WALL_DASH_WINDOW_TOWARD_MIN
@@ -152,27 +154,25 @@ public final class WallRunHandler {
     }
 
     // ================================================================
-    //                          方向锁定
+    // 方向锁定
     // ================================================================
 
     /**
      * 计算跑墙的锁定方向（水平单位向量）。
-     * <p>算法：把视线投影到墙面平面上。视线和墙几乎平行时退化为速度投影。
+     * <p>把视线投影到墙面平面上；视线和墙几乎平行时退化为速度投影。
      *
-     * @return null 表示无法确定方向（视线和速度都在墙的法线方向上）
+     * @return null 表示无法确定方向
      */
     public static Vec3 computeLockedDirection(Player player, Direction wall) {
         double nx = wall.getStepX();
         double nz = wall.getStepZ();
 
-        // 1) 视线投影
         Vec3 look = player.getViewVector(1.0F);
         double dotL = look.x * nx + look.z * nz;
         double px = look.x - dotL * nx;
         double pz = look.z - dotL * nz;
         double lenSq = px * px + pz * pz;
 
-        // 2) 视线退化时用速度投影
         if (lenSq < GhostrunnerConfig.AIM_EPSILON_SQ) {
             Vec3 vel = player.getDeltaMovement();
             double dotV = vel.x * nx + vel.z * nz;
@@ -180,42 +180,34 @@ public final class WallRunHandler {
             pz = vel.z - dotV * nz;
             lenSq = px * px + pz * pz;
         }
-
         if (lenSq < GhostrunnerConfig.AIM_EPSILON_SQ) return null;
 
         double len = Math.sqrt(lenSq);
         return new Vec3(px / len, 0, pz / len);
     }
 
-    /**
-     * 从锁定方向算速度。纯水平，无重力补偿。
-     */
+    /** 从锁定方向算速度（基础跑墙速度）。 */
     public static Vec3 velocityFromLockedDirection(Vec3 lockedDirection) {
-        return new Vec3(
-                lockedDirection.x * GhostrunnerConfig.WALL_RUN_SPEED,
-                0.0,
-                lockedDirection.z * GhostrunnerConfig.WALL_RUN_SPEED);
+        return velocityFromLockedDirection(lockedDirection, GhostrunnerConfig.WALL_RUN_SPEED);
+    }
+
+    /** 从锁定方向算速度，带自定义速度（用于动量保留）。 */
+    public static Vec3 velocityFromLockedDirection(Vec3 lockedDirection, double speed) {
+        return new Vec3(lockedDirection.x * speed, 0.0, lockedDirection.z * speed);
     }
 
     // ================================================================
-    //                          跳出
+    // 跳出
     // ================================================================
 
-    /**
-     * 从墙上跳出。
-     * <p>水平方向沿墙面反方向给冲量，竖直给向上初速。
-     * <p>如果跳出方向有 2~3 格高的可攀爬目标，额外加一点上抬帮助翻越。
-     */
     public static void jumpOffWall(Player player, Direction wall) {
         Vec3 vel = player.getDeltaMovement();
         double outX = -wall.getStepX() * GhostrunnerConfig.WALL_JUMP_OUT_H;
         double outZ = -wall.getStepZ() * GhostrunnerConfig.WALL_JUMP_OUT_H;
 
-        // 跳出方向是否有可攀爬目标
         int dx = -wall.getStepX();
         int dz = -wall.getStepZ();
         BlockPos climbTarget = ClimbHandler.findClimbTargetInDirection(player, dx, dz);
-
         double extraUp = 0.0;
         if (climbTarget != null) {
             int heightDiff = climbTarget.getY() - player.blockPosition().getY();
@@ -224,10 +216,7 @@ public final class WallRunHandler {
             }
         }
 
-        MotionSync.setAndSync(player,
-                vel.x + outX,
-                GhostrunnerConfig.WALL_JUMP_OUT_V + extraUp,
-                vel.z + outZ);
+        MotionSync.setAndSync(player, vel.x + outX, GhostrunnerConfig.WALL_JUMP_OUT_V + extraUp, vel.z + outZ);
         player.fallDistance = 0;
     }
 }

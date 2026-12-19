@@ -5,7 +5,8 @@
 	"mixins": [
       "LivingEntityDamageMixin",
       "LivingEntityTravelMixin",
-      "PlayerEntityMixin"
+      "PlayerEntityMixin",
+      "BulletTimeTickGateMixin"
     ],
 	"injectors": {
 		"defaultRequire": 1

@@ -20,6 +20,10 @@ public final class GhostrunnerServerEvents {
 
     public static void register() {
 
+        ServerLifecycleEvents.SERVER_STARTING.register(server ->
+                server.tickRateManager().setTickRate(BulletTimeManager.NORMAL_RATE));
+        ServerLifecycleEvents.SERVER_STOPPING.register(BulletTimeManager::onServerStopping);
+
         // ---------- 每 tick：冷却递减 ----------
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             DashHandler.tickCooldowns();

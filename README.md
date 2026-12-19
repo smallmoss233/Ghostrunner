@@ -1,6 +1,8 @@
 # Ghostrunner
 
-在 Minecraft 里还原《幽灵行者 2》！
+![ghostrunner_log.png](Promotion/ghostrunner_log.png)
+
+尝试在 Minecraft 里还原《幽灵行者 2》
 
 ---
 
@@ -52,9 +54,8 @@
 - **裂隙干扰（抓钩）**——钩索位移
 - **幽灵行者点数**——击杀敌人获取
 - **芯片升级系统**——属性强化、技能树、"锋利刀刃"等
-- **杰克的刀**——高精度模型 + 自定义近战动画
 - **手里剑**——投掷物 + 自动索敌
-- **杀招**——超级技能！
+- **杀招**——大招技能！
 - **更多跑酷内容**——如手里剑创建钩索点位，翼装飞行等
 
 ---
@@ -74,13 +75,7 @@
 
 ## 开发状态
 
-**Beta**——核心机制已完成，手感打磨基本收敛。已从 1.20.1 迁移至 26.3，跟进原版渲染管线重构（RenderState / SubmitNodeCollector）与输入系统迁移（GLFW → SDL3）。
-
-代码已做过一轮系统性重构：
-- 状态集中到 `GhostrunnerData`，接口合并为 `GhostrunnerPlayer`
-- 所有时长改用毫秒（`System.currentTimeMillis`），与 tick rate 解耦
-- 网络包从 15 个合并到 7 个，注册通过 `PayloadRegistrar`
-- HUD / 死亡界面 / 持剑姿态重新设计，去除每帧对象分配
+**Beta**——核心机制已完成，手感打磨基本收敛。
 
 ---
 

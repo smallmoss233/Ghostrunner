@@ -45,6 +45,7 @@ public class GhostrunnerClient implements ClientModInitializer {
     private static long btStartedMs = 0L;
     /** 进入时冻结的耐力值。 */
     private static float btStaminaAtStart = 0f;
+    public static long entityTickCounter = 0L;
 
     // ============ 按键状态 ============
     private static boolean prevJumpPressed = false;
@@ -159,6 +160,7 @@ public class GhostrunnerClient implements ClientModInitializer {
     // ================================================================
 
     private void onClientTick(Minecraft client) {
+        entityTickCounter++;
         if (client.player == null) {
             resetAllKeys();
         }

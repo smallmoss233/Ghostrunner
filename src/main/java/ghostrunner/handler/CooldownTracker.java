@@ -5,29 +5,30 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 通用冷却追踪器。按 UUID 记录剩余 tick 数。
- * <p>替代 {@code DashHandler} / {@code ClimbHandler} / {@code ParryHandler} 里
- * 各自维护的 {@code HashMap<UUID, Integer>}。
+ * 通用冷却追踪器。记录"何时可用"的时间戳（墙钟毫秒）。
+ * <p>不用 tick：子弹时间把服务器降到 2 TPS 时，tick 计数的冷却会被拉长 10 倍。
  */
 public final class CooldownTracker {
 
-    private final Map<UUID, Integer> cooldowns = new HashMap<>();
+    private final Map<UUID, Long> readyAtMs = new HashMap<>();
 
-    /** 每 tick 递减所有冷却，由 {@code Ghostrunner} 统一调度。 */
+    /** 配置仍用 tick 单位，这里换算（1 tick = 50ms）。 */
+    public static long ticks(int ticks) {
+        return ticks * 50L;
+    }
+
+    /** 清理过期条目。 */
     public void tickAll() {
-        cooldowns.replaceAll((uuid, t) -> Math.max(0, t - 1));
+        long now = System.currentTimeMillis();
+        readyAtMs.values().removeIf(t -> t <= now);
     }
 
     public boolean isOnCooldown(UUID id) {
-        Integer t = cooldowns.get(id);
-        return t != null && t > 0;
+        Long t = readyAtMs.get(id);
+        return t != null && t > System.currentTimeMillis();
     }
 
-    public void set(UUID id, int ticks) {
-        cooldowns.put(id, ticks);
-    }
-
-    public void clear(UUID id) {
-        cooldowns.remove(id);
+    public void set(UUID id, long durationMs) {
+        readyAtMs.put(id, System.currentTimeMillis() + durationMs);
     }
 }

@@ -22,7 +22,6 @@ public abstract class GameRendererMixin {
     private Matrix4f ghostrunner$addWallRunRoll(Matrix4f projectionMatrix) {
         float rollRad = GhostrunnerClient.currentRoll;
         if (rollRad == 0.0F) return projectionMatrix;
-        // rotateZ 会原地修改并返回 this
         return projectionMatrix.rotateZ(rollRad);
     }
 }

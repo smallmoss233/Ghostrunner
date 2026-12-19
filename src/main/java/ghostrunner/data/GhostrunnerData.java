@@ -15,45 +15,44 @@ import net.minecraft.world.phys.Vec3;
 public final class GhostrunnerData {
 
     // ================================================================
-    //                      持久字段
+    // 持久字段
     // ================================================================
-
     public boolean ascended = false;
 
     // ================================================================
-    //                      耐力
+    // 耐力
     // ================================================================
-
     public float stamina = GhostrunnerConfig.STAMINA_MAX;
     public boolean airDashUsed = false;
     public float lastSentStamina = -1.0f;
 
     // ================================================================
-    //                      冲刺
+    // 冲刺
     // ================================================================
-
     public int dashWindowTicks = 0;
+    /** 冲刺速度保持窗口剩余 tick。 */
     public int dashDecayTicks = 0;
     public Vec3 dashDirection = Vec3.ZERO;
 
     // ================================================================
-    //                      跑墙
+    // 跑墙
     // ================================================================
-
     public boolean wallRunning = false;
     public Direction wallSide = null;
     public Vec3 lockedDirection = Vec3.ZERO;
     public int wallRunCooldown = 0;
     public int wallRunTicks = 0;
+    /** 墙连续消失的 tick 数，用于掉墙宽限。 */
+    public int wallMissingTicks = 0;
     public int airborneTicks = 0;
-
     public boolean lastSentRunning = false;
     public Direction lastSentSide = null;
+    /** 当前跑墙速度（含动量），向 WALL_RUN_SPEED 衰减。 */
+    public double wallRunSpeed = 0.0;
 
     // ================================================================
-    //                      子弹时间
+    // 子弹时间
     // ================================================================
-
     /** 是否处于子弹时间。 */
     public boolean inBulletTime = false;
     /** 进入子弹时间的时间戳。 */
@@ -64,11 +63,14 @@ public final class GhostrunnerData {
     public Vec3 btAim = Vec3.ZERO;
     /** 摔落免疫截止时间戳（毫秒）。 */
     public long fallGraceUntilMs = 0L;
+    /** 进入子弹时间的输入缓冲截止时间（毫秒）。起跳同帧按也生效。 */
+    public long btEnterBufferUntilMs = 0L;
+    /** 是否已缩放重力属性（防重复缩放）。 */
+    public boolean btGravityScaled = false;
 
     // ================================================================
-    //                      格挡
+    // 格挡
     // ================================================================
-
     /** 玩家是否按住右键（"想格挡"的意图）。 */
     public boolean blockHeld = false;
     /** 当前这次按下的时间戳（毫秒）。 */
@@ -77,9 +79,8 @@ public final class GhostrunnerData {
     public long blockReleaseMs = 0L;
 
     // ================================================================
-    //                      NBT 持久化
+    // NBT 持久化
     // ================================================================
-
     public void save(ValueOutput output) {
         output.putBoolean("GhostrunnerAscended", ascended);
     }
@@ -89,7 +90,7 @@ public final class GhostrunnerData {
     }
 
     // ================================================================
-    //                      生命周期
+    // 生命周期
     // ================================================================
 
     /**
@@ -116,12 +117,19 @@ public final class GhostrunnerData {
         lockedDirection = Vec3.ZERO;
         wallRunCooldown = 0;
         wallRunTicks = 0;
+        wallMissingTicks = 0;
         airborneTicks = 0;
         lastSentRunning = false;
         lastSentSide = null;
+        wallRunSpeed = 0.0;
 
         inBulletTime = false;
+        btStartedMs = 0L;
+        btStaminaAtStart = 0f;
         btAim = Vec3.ZERO;
+        fallGraceUntilMs = 0L;
+        btEnterBufferUntilMs = 0L;
+
         blockHeld = false;
         blockStartMs = 0L;
         blockReleaseMs = 0L;

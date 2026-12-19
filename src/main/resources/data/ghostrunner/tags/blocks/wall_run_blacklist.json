@@ -1,22 +1,46 @@
 {
   "values": [
     "#minecraft:leaves",
-
-    "minecraft:snow",
-    "minecraft:powder_snow",
-
-    "minecraft:cobweb",
-    "minecraft:scaffolding",
-
-    "minecraft:honey_block",
-    "minecraft:slime_block",
-
-    "minecraft:vine",
-    "minecraft:glow_lichen",
-    "minecraft:hanging_roots",
+    "#minecraft:replaceable",
+    "#minecraft:climbable",
 
     "#minecraft:flowers",
     "#minecraft:saplings",
-    "#minecraft:crops"
+    "#minecraft:crops",
+    "#minecraft:flower_pots",
+
+    "#minecraft:fences",
+    "#minecraft:fence_gates",
+    "#minecraft:walls",
+    "#minecraft:doors",
+    "#minecraft:trapdoors",
+    "#minecraft:buttons",
+    "#minecraft:pressure_plates",
+    "#minecraft:beds",
+
+    "minecraft:snow",
+    "minecraft:snow_block",
+    "minecraft:powder_snow",
+    "minecraft:cobweb",
+    "minecraft:honey_block",
+    "minecraft:slime_block",
+
+    "minecraft:mud",
+    "minecraft:muddy_mangrove_roots",
+    "minecraft:hay_block",
+    "minecraft:cactus",
+
+    "minecraft:chain",
+    "minecraft:lightning_rod",
+    "minecraft:pointed_dripstone",
+    "minecraft:big_dripleaf_stem",
+    "minecraft:azalea",
+    "minecraft:flowering_azalea",
+
+    "minecraft:glow_lichen",
+    "minecraft:hanging_roots",
+
+    "minecraft:glass_pane",
+    "minecraft:iron_bars"
   ]
 }
