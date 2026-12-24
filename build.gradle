@@ -11,13 +11,7 @@ base {
 }
 
 repositories {
-    maven {
-        name = "Modrinth"
-        url = "https://api.modrinth.com/maven"
-        content {
-            includeGroup "maven.modrinth"
-        }
-    }
+    maven { url = "https://smallmoss233.github.io/maven" }
 }
 
 loom {
@@ -44,7 +38,10 @@ dependencies {
 
     // ========== Fabric 基础 ==========
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    //MossLib
+    implementation "io.github.smallmoss233:mosslib:${project.mosslib_version}"
 }
 
 processResources {
