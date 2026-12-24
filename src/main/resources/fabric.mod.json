@@ -36,7 +36,8 @@
 		"fabricloader": ">=0.19.5",
 		"minecraft": "~26.3",
 		"java": ">=17",
-		"fabric-api": "*"
+		"fabric-api": "*",
+        "mosslib": "1.0.0"
     },
 	"suggests": {
 	}
